@@ -1,0 +1,45 @@
+---
+claimed_at: 2026-12-04T12:10:18Z
+claimed_by: ct-1204
+class: standard
+completed: 2026-12-04T12:10:18Z
+created: 2026-12-04T09:03:55Z
+id: 11
+priority: high
+started: 2026-12-04T12:10:18Z
+status: done
+tags:
+- cpantesters
+- tests
+title: '0.001 CPAN Testers: the FAIL reports of WWW-Zitadel 0.001'
+updated: 2026-12-04T12:10:18Z
+---
+
+WWW-Zitadel 0.001 on CPAN Testers (2026-12-04): 5 FAIL, 361 PASS. The causes below are grouped by the first failing file and its first message; they are leads, not findings.
+
+Groups (count, first failing file :: first message; perl/OS):
+  5x t/00-load.t :: at t/00-load.t line 5.
+     5.20.0/linux, 5.22.2/linux, 5.24.0/linux, 5.24.2/freebsd, 5.8.9/freebsd
+
+Coordinator's reading: Same JSON::MaybeXS::true cause in lib/WWW/Zitadel/Management.pm (raise the floor or avoid). perl 5.8.9: OIDC.pm does not compile; declare the real minimum perl.
+
+Commits on main since 0.001 that touch a failing test file (may already cover a cause; confirm against the reports):
+t/00-load.t
+  a95d6fd Error.pm: split into one package per file (karr #4)
+t/01-construction.t
+  016e460 Implement 0.002: Management API gaps, facade UA-sharing, expanded tests
+t/02-oidc.t
+  a7282f6 Refresh the JWKS only for an unknown kid (k5)
+t/03-management.t
+  02abcd1 Escape the values that go into the path (k7)
+  016e460 Implement 0.002: Management API gaps, facade UA-sharing, expanded tests
+
+Done: every cause either fixed here (test red before, green after) or shown to be fixed on main already (name the commit) or a genuine platform limit (skip with reason, only there). Full suite green.
+
+2026-12-04 10:33 WIP ct-1204: two causes confirmed from the reports. (1) 4 reports (5.20.0, 5.22.2, 5.24.0 linux, 5.24.2 freebsd): JSON::MaybeXS 1.003005-1.003009 installed; JSON::MaybeXS::true/false only exist from 1.004000 (its Changes: 'added true and false subs'). Reproduced on current main with JSON::MaybeXS 1.003010 under perl 5.40: Management.pm line 112 'Bareword JSON::MaybeXS::true not allowed'. Not fixed on main. Decision: raise the floor to 1.004000 in the cpanfile (2018 release, one line; lib and t use ::true/::false in ~20 places, avoiding it would mean \1/\0 or JSON()->true everywhere). (2) 1 report (5.8.9 freebsd): OIDC.pm/Management.pm do not compile, '//' defined-or is 5.10; to be confirmed with perlver and containers.
+
+2026-12-04 10:35 Cause 1 (JSON::MaybeXS::true, 4 reports) fixed in 3f5fc6d: cpanfile requires JSON::MaybeXS 1.004000; t/cpanfile.t checks the floor (red before, green after). Full suite green with JSON::MaybeXS 1.004000 exactly (fetched from BackPAN, put first via PERL5OPT) and with the installed 1.004008; with 1.003010 Management.pm does not compile.
+
+2026-12-04 11:19 Cause 2 (perl 5.8.9, 1 report) fixed in 3a2ff0a: cpanfile requires perl 5.010, t/cpanfile.t checks it (red before, green after). Evidence: perlver over lib and t = v5.10.0 (OIDC.pm, Management.pm, 4 test files; only the defined-or operator). perl:5.10 container (5.10.1): whole suite passes. perl:5.8 container (5.8.9): OIDC.pm 'Search pattern not terminated', Management.pm 'Bad name after _search'' - same as the report (LWP could not be built in that image, LWP::UserAgent only marked loaded for the compile check). Decision: declare the floor rather than rewrite ~120 uses of // in lib for 5.8 - no small change, and all prerequisites already run on 5.10.
+
+2026-12-04 12:09 Test::More floor (coordinator's follow-up to the perl floor) in d5c070d: test phase requires Test::More 0.88. Measured in perl:5.10 (5.10.1): Test::More 0.86 -> every test dies on 'Bareword done_testing not allowed', 0.88 -> all green; perl 5.10.0 ships 0.72. No subtest in t/, so 0.88 and not 0.96. t/cpanfile.t holds the floor (red before, green after). Decision on JSON booleans: kept the floor (3f5fc6d) instead of the twin's JSON->true (bacb4f1); both fix the cause. Summary: cause 1 fixed 3f5fc6d, cause 2 fixed 3a2ff0a, plus d5c070d. dzil build clean, META: perl 5.010, JSON::MaybeXS 1.004000. Full offline suite green: 504 tests, t/90-live-zitadel.t and t/91-k8s-pod.t skipped (env unset).
