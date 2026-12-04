@@ -1,6 +1,6 @@
 requires 'Crypt::JWT';
 requires 'HTTP::Request';
-requires 'JSON::MaybeXS';
+requires 'JSON::MaybeXS', '1.004000';   # JSON::MaybeXS::true and ::false
 requires 'LWP::Protocol::https';
 requires 'LWP::UserAgent';
 requires 'MIME::Base64';

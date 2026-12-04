@@ -7,6 +7,7 @@ use Carp qw( croak );
 use File::Spec;
 use FindBin;
 use Test::More;
+use version;
 
 # The cpanfile is what the installer reads. A module the code loads but the
 # cpanfile does not name is not missing at build time, it is missing when the
@@ -24,7 +25,7 @@ my $cpanfile = File::Spec->catfile( $FindBin::Bin, File::Spec->updir, 'cpanfile'
 
 plan skip_all => 'cpanfile is not part of the distribution' unless -f $cpanfile;
 
-my ( %runtime, %test );
+my ( %runtime, %test, %version );
 my ( @runtime_order, @test_order );
 my $phase = 'runtime';
 
@@ -38,8 +39,9 @@ while ( my $line = <$fh> ) {
         $phase = 'runtime';
         next;
     }
-    next unless $line =~ /^\s*requires\s+'([^']+)'/;
-    my $module = $1;
+    next unless $line =~ /^\s*requires\s+'([^']+)'(?:\s*,\s*'([^']+)')?/;
+    my ( $module, $floor ) = ( $1, $2 );
+    $version{$module} = $floor if defined $floor;
     if ( $phase eq 'test' ) {
         $test{$module}    = 1;
         push @test_order,   $module;
@@ -97,6 +99,22 @@ for my $entry ( @test_prereq ) {
         declared( 'test', @names ) || declared( 'runtime', @names ),
         "$module is a declared prerequisite for the tests"
     );
+}
+
+# A floor stands where the code needs more than the first release of a
+# module. JSON::MaybeXS::true and ::false came with JSON::MaybeXS 1.004000;
+# with an older one the library dies at compile time on a bareword.
+my @floor = (
+    [ 'JSON::MaybeXS' => '1.004000', 'JSON::MaybeXS::true and ::false' ],
+);
+
+for my $entry ( @floor ) {
+    my ( $module, $min, $why ) = @$entry;
+    my $declared = $version{$module};
+    ok(
+        defined $declared && version->parse($declared) >= version->parse($min),
+        "$module is required at $min or later ($why)"
+    ) or diag( "cpanfile: " . ( defined $declared ? $declared : 'no version' ) );
 }
 
 # the prerequisites of a phase stand in alphabetical order

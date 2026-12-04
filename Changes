@@ -1,6 +1,9 @@
 Revision history for WWW-Zitadel
 
 {{$NEXT}}
+    - Require JSON::MaybeXS 1.004000: the Management client uses its `true`
+      and `false`, which older releases do not have, and did not load with
+      them.
     - The Kubernetes deployment helper and its manifests use example values:
       the domain `zitadel.example.com` and the kubeconfig `~/.kube/config`.
       `DOMAIN` and `KUBECONFIG_PATH` set your own, as does
