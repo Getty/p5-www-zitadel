@@ -105,10 +105,12 @@ for my $entry ( @test_prereq ) {
 # module. JSON::MaybeXS::true and ::false came with JSON::MaybeXS 1.004000;
 # with an older one the library dies at compile time on a bareword. The
 # defined-or operator // in lib and t came with perl 5.10; a 5.8 perl reads
-# it as an empty pattern and stops with a syntax error.
+# it as an empty pattern and stops with a syntax error. Every test ends with
+# done_testing, which came with Test::More 0.88; perl 5.10.0 ships 0.72.
 my @floor = (
     [ 'JSON::MaybeXS' => '1.004000', 'JSON::MaybeXS::true and ::false' ],
     [ 'perl'          => '5.010',    'the defined-or operator //' ],
+    [ 'Test::More'    => '0.88',     'done_testing' ],
 );
 
 for my $entry ( @floor ) {

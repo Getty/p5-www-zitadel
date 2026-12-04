@@ -14,5 +14,5 @@ on test => sub {
     requires 'Crypt::PK::ECC';
     requires 'Crypt::PK::RSA';
     requires 'Test::Exception';
-    requires 'Test::More';
+    requires 'Test::More', '0.88';   # done_testing
 };
