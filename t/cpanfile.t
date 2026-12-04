@@ -103,9 +103,12 @@ for my $entry ( @test_prereq ) {
 
 # A floor stands where the code needs more than the first release of a
 # module. JSON::MaybeXS::true and ::false came with JSON::MaybeXS 1.004000;
-# with an older one the library dies at compile time on a bareword.
+# with an older one the library dies at compile time on a bareword. The
+# defined-or operator // in lib and t came with perl 5.10; a 5.8 perl reads
+# it as an empty pattern and stops with a syntax error.
 my @floor = (
     [ 'JSON::MaybeXS' => '1.004000', 'JSON::MaybeXS::true and ::false' ],
+    [ 'perl'          => '5.010',    'the defined-or operator //' ],
 );
 
 for my $entry ( @floor ) {
@@ -117,9 +120,10 @@ for my $entry ( @floor ) {
     ) or diag( "cpanfile: " . ( defined $declared ? $declared : 'no version' ) );
 }
 
-# the prerequisites of a phase stand in alphabetical order
+# the prerequisites of a phase stand in alphabetical order; the perl floor
+# is no module and stands on top
 for my $phase ( 'runtime', 'test' ) {
-    my @order = $phase eq 'test' ? @test_order : @runtime_order;
+    my @order = grep { $_ ne 'perl' } $phase eq 'test' ? @test_order : @runtime_order;
     is_deeply(
         \@order,
         [ sort { lc $a cmp lc $b } @order ],

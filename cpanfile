@@ -1,3 +1,5 @@
+requires 'perl', '5.010';   # the defined-or operator //
+
 requires 'Crypt::JWT';
 requires 'HTTP::Request';
 requires 'JSON::MaybeXS', '1.004000';   # JSON::MaybeXS::true and ::false

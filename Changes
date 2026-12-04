@@ -1,6 +1,8 @@
 Revision history for WWW-Zitadel
 
 {{$NEXT}}
+    - Declare perl 5.10 as the minimum: the code uses the defined-or
+      operator and does not compile on perl 5.8.
     - Require JSON::MaybeXS 1.004000: the Management client uses its `true`
       and `false`, which older releases do not have, and did not load with
       them.
