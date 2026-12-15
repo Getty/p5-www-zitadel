@@ -988,4 +988,54 @@ sub _success_json {
         'a plain id is not changed';
 }
 
+# A 2xx answer that is not JSON is an API error, an empty one is {}.
+{
+    my $mk = sub {
+        my ($res) = @_;
+        WWW::Zitadel::Management->new(
+            base_url => 'https://zitadel.example.com',
+            token    => 'pat-token',
+            ua       => Local::MgmtUA->new(queue => [$res]),
+        );
+    };
+
+    my $err;
+    eval { $mk->(Local::Response->new(
+        is_success => 1, status_line => '200 OK',
+        decoded_content => '<html>login proxy</html>',
+    ))->_get('/users/x'); 1 } or $err = $@;
+    ok ref $err && $err->isa('WWW::Zitadel::Error::API'),
+        'non-JSON 2xx body throws Error::API';
+    is $err && $err->http_status, '200 OK', 'non-JSON 2xx keeps http_status';
+    is $err && $err->api_message, '<html>login proxy</html>',
+        'non-JSON 2xx api_message is the body';
+
+    is_deeply $mk->(Local::Response->new(
+        is_success => 1, status_line => '200 OK', decoded_content => '',
+    ))->_get('/users/x'), {}, 'empty 2xx body stays {}';
+
+    undef $err;
+    eval { $mk->(Local::Response->new(
+        is_success => 0, status_line => '502 Bad Gateway',
+        decoded_content => '<html>' . ('x' x 500) . '</html>',
+    ))->_get('/users/x'); 1 } or $err = $@;
+    ok ref $err && $err->isa('WWW::Zitadel::Error::API'), 'non-JSON error throws Error::API';
+    like $err && $err->api_message, qr/^<html>x+\.\.\.\z/,
+        'non-JSON error api_message is the start of the body';
+    ok length($err->api_message) < 300, 'non-JSON error api_message is shortened';
+}
+
+# The metadata key "0" is a key.
+{
+    my $mgmt = Local::Recorder->new(
+        base_url => 'https://zitadel.example.com',
+        token    => 'pat-token',
+    );
+    lives_ok { $mgmt->set_user_metadata('u1', '0', 'v') } 'set_user_metadata accepts key "0"';
+    lives_ok { $mgmt->get_user_metadata('u1', '0') } 'get_user_metadata accepts key "0"';
+    is $mgmt->calls->[0][1], '/users/u1/metadata/0', 'set_user_metadata path for key "0"';
+    throws_ok { $mgmt->get_user_metadata('u1', '') } qr/key required/, 'empty key is rejected';
+    throws_ok { $mgmt->set_user_metadata('u1', '', 'v') } qr/key required/, 'empty key is rejected on set';
+}
+
 done_testing;

@@ -60,13 +60,23 @@ sub _request {
     }
 
     my $res = $self->ua->request($req);
-    my $data;
-    if ($res->decoded_content && length $res->decoded_content) {
-        eval { $data = decode_json($res->decoded_content) };
+    my $content = $res->decoded_content;
+    my ($data, $json_error);
+    if (defined $content && length $content) {
+        eval { $data = decode_json($content); 1 } or do {
+            $json_error = $@;
+            chomp $json_error;
+        };
     }
 
     unless ($res->is_success) {
-        my $api_msg = $data && $data->{message} ? $data->{message} : undef;
+        my $api_msg;
+        if (ref $data eq 'HASH' && $data->{message}) {
+            $api_msg = $data->{message};
+        }
+        elsif ($json_error) {
+            $api_msg = _shorten($content);
+        }
         my $msg = 'API error: ' . $res->status_line;
         $msg .= " - $api_msg" if $api_msg;
         die WWW::Zitadel::Error::API->new(
@@ -76,7 +86,24 @@ sub _request {
         );
     }
 
+    # A 2xx body that is not JSON - the page of a proxy, a wrong base_url -
+    # is a fault of the server, as in WWW::Zitadel::OIDC. No body is {}.
+    if ($json_error) {
+        die WWW::Zitadel::Error::API->new(
+            message     => 'API response is not valid JSON: ' . $json_error,
+            http_status => $res->status_line,
+            api_message => _shorten($content),
+        );
+    }
+
     return $data // {};
+}
+
+# The start of a body that is not JSON, for an error message.
+sub _shorten {
+    my ($body) = @_;
+    return $body if length $body <= 200;
+    return substr($body, 0, 200) . '...';
 }
 
 sub _get    { $_[0]->_request('GET',    $_[1]) }
@@ -87,7 +114,8 @@ sub _delete { $_[0]->_request('DELETE', $_[1]) }
 sub _require { die WWW::Zitadel::Error::Validation->new(message => $_[0]) }
 
 # The characters that stay as they are in a path segment: the unreserved
-# ones of RFC 3986 plus the '*' of the MikroTik house decision.
+# ones of RFC 3986 plus '*', a sub-delimiter that RFC 3986 allows in a path
+# segment as it is.
 my $PATH_SAFE = '^A-Za-z0-9\-._~*';
 
 # A value that is interpolated into the path has to be escaped: a metadata
@@ -278,7 +306,7 @@ sub resend_email_verification {
 sub set_user_metadata {
     my ($self, $user_id, $key, $value) = @_;
     $user_id       or _require('user_id required');
-    $key           or _require('key required');
+    (defined $key && length $key) or _require('key required');
     defined $value or _require('value required');
     $self->_post("/users/" . $self->_esc($user_id) . "/metadata/" . $self->_esc($key), {
         value => encode_base64($value, ''),
@@ -288,7 +316,7 @@ sub set_user_metadata {
 sub get_user_metadata {
     my ($self, $user_id, $key) = @_;
     $user_id or _require('user_id required');
-    $key     or _require('key required');
+    (defined $key && length $key) or _require('key required');
     $self->_get("/users/" . $self->_esc($user_id) . "/metadata/" . $self->_esc($key));
 }
 

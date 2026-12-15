@@ -1,6 +1,11 @@
 Revision history for WWW-Zitadel
 
 {{$NEXT}}
+    - The Management client throws WWW::Zitadel::Error::API for a successful
+      answer whose body is not JSON, as the OIDC client does, instead of
+      returning an empty hash; an empty body stays an empty hash. An error
+      answer that is not JSON carries the start of its body in `api_message`.
+    - `set_user_metadata` and `get_user_metadata` accept the key "0".
     - Require Crypt::JWT 0.024: older releases accept a token without the
       `iss` or `aud` claim although `verify_token` asks for both, and do not
       fail on an unknown key, the error that makes `verify_token` fetch the
