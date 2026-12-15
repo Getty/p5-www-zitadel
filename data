@@ -1,0 +1,20 @@
+---
+claimed_at: 2026-12-15T07:32:18Z
+claimed_by: worker
+class: standard
+completed: 2026-12-15T08:53:26Z
+created: 2026-12-15T06:51:40Z
+id: 13
+priority: high
+started: 2026-12-15T07:29:42Z
+status: done
+tags:
+- bug
+- release
+title: 'Small fixes before the release: path comment, non-JSON 2xx, key "0"'
+updated: 2026-12-15T08:53:26Z
+---
+
+From the release-check review: (1) Management.pm:90 comment on $PATH_SAFE names another project; reword to the RFC 3986 reason, no behaviour change. (2) Management::_request (62-66, 79) answers {} for a 2xx body that is not JSON; OIDC.pm:147-163 throws Error::API for the same case. Throw Error::API for a non-empty non-JSON 2xx body (empty body stays {}), set api_message from the start of the body for non-JSON errors too, so Error/API.pm:19 and README.md:283 hold for Management as well; Changes entry; ticket for the async twin. (3) set_user_metadata/get_user_metadata (281, 291, 249) reject the key "0" through `or` checks: use defined && length, with a test for key "0". Each fix with a test that was red before.
+
+2026-12-15 07:32 Commit 1e01055 on branch fixes. Tests red before fix (7 failures in t/03-management.t), full suite green: 517 tests, live/k8s skipped. TODO for coordinator: ticket on p5-net-async-zitadel board: mirror non-JSON 2xx -> Error::API, api_message from body start, key "0" in set/get_user_metadata_f. Also found: other 'or' checks reject "0" ids/role_key in Management (user_id, role_key etc.), not fixed.
