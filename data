@@ -1,0 +1,22 @@
+---
+class: standard
+completed: 2026-12-15T06:51:34Z
+created: 2026-12-15T04:58:49Z
+id: 12
+priority: high
+started: 2026-12-15T05:00:07Z
+status: done
+tags:
+- release
+- pod
+- deps
+title: 'Release check: POD, prerequisites, minimum perl, dist setup, Changes, CPAN
+  Testers'
+updated: 2026-12-15T06:51:34Z
+---
+
+Before the next release: check the whole distribution against the current house standards — POD of every module, README.md, cpanfile requires/test requires against what lib/ and t/ really load, the minimum perl against the code and the floors of the deps, dist.ini and agent setup per the current bundle, Changes under {{$NEXT}} covering every user-visible change since the last release, CPAN Testers reports handled.
+
+2026-12-15 05:14 Release check done on branch worktree-relcheck, commit 7ed8b44. Found+fixed: Crypt::JWT had no floor; 0.024 is the first release that fails verify_iss/verify_aud on a missing claim (0.023 adds the kid_keys lookup error verify_token matches on) - cpanfile + t/cpanfile.t floor (test red before). POD: five OIDC endpoint accessors undocumented, api_message wording; README: JWKS retry text, error table, verify_token options, perl 5.10. Verified: prove -lr t 505 ok (live/k8s skipped by design), dzil build clean, podchecker OK on all 7 modules, NAME/AUTHOR/COPYRIGHT once each, ABSTRACTs ASCII; bin/smoke p5-www-zitadel (only requires) PASS on perl 5.10 and 5.40; fleet-housecheck 0 errors; perl-fleet release: tag 0.001 exists and matches CPAN 0.001, no tag set. CPAN Testers: 361 pass, 5 FAIL all 0.001: perl 5.8.9 (defined-or, fixed by perl 5.10 floor) and 5.20-5.24 (JSON::MaybeXS::true bareword, fixed by 1.004000 floor); 0 UNKNOWN. Changes under NEXT covers all user-visible changes since 0.001 (checked against git log). Also found (not fixed): Management.pm comment on PATH_SAFE mentions a MikroTik house decision (stray cross-project reference); _request returns {} for a 2xx body that is not JSON (silent); metadata/key checks use 'or' so a key '0' is refused. No API change, no twin ticket needed.
+
+ready for review
