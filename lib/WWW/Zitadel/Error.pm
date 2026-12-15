@@ -79,7 +79,8 @@ JWKS that cannot be fetched is reported this way as well.
 Thrown when a server answered, but the answer was not successful: the OIDC
 endpoints C<token>, C<introspect> and C<userinfo> as well as the Management
 API. Carries C<http_status> (the status line string) and C<api_message> (the
-C<message> field from the JSON error body, if any).
+reason the server gave: the C<message> of a Management error body, the OAuth
+C<error_description> or C<error> of an OIDC endpoint).
 
 =back
 

@@ -12,6 +12,8 @@ Perl client for [ZITADEL](https://zitadel.com/) with two focused clients:
 
 ## Installation
 
+Requires perl 5.10 or later.
+
 ```bash
 cpanm WWW::Zitadel
 ```
@@ -221,9 +223,12 @@ ZITADEL access tokens are short-lived (default 12h). Common patterns:
 
 ### JWKS key rotation
 
-`verify_token` automatically retries with a fresh JWKS fetch when
-signature verification fails (transparent key rotation handling).  The
-JWKS is cached in the `WWW::Zitadel::OIDC` object for the lifetime of
+`verify_token` fetches the JWKS again when a token names a key the cached
+set does not have (transparent key rotation handling), at most once per
+`jwks_min_age` seconds (default 60).  Every other rejection - an expired
+token, the wrong issuer, a bad signature - is thrown unchanged and costs
+no request to the issuer.  Pass `no_retry => 1` to turn the refresh off.
+The JWKS is cached in the `WWW::Zitadel::OIDC` object for the lifetime of
 the instance.  Force an immediate refresh:
 
 ```perl
@@ -274,8 +279,8 @@ Three exception types:
 | Class | When raised |
 |---|---|
 | `WWW::Zitadel::Error::Validation` | Missing/invalid arguments, empty issuer/base_url |
-| `WWW::Zitadel::Error::Network` | Discovery, JWKS, UserInfo, Token endpoint HTTP failures |
-| `WWW::Zitadel::Error::API` | Management API non-2xx responses |
+| `WWW::Zitadel::Error::Network` | A request that never reached a server (refused, timeout, TLS), and a discovery document or JWKS that cannot be fetched |
+| `WWW::Zitadel::Error::API` | An answer that was not successful from the Management API or from the `token`, `introspect` and `userinfo` endpoints; a response body that is not JSON |
 
 ## Development workflow
 
@@ -422,8 +427,12 @@ examples/bootstrap_project.pl
 ### `WWW::Zitadel::OIDC`
 
 - `discovery`
+- `jwks_uri`, `token_endpoint`, `userinfo_endpoint`,
+  `authorization_endpoint`, `introspection_endpoint`
 - `jwks(force_refresh => 1?)`
-- `verify_token($token, %opts)`
+- `verify_token($token, %opts)` (`audience`, `accepted_alg`, `verify_exp`,
+  `verify_iat`, `verify_nbf`, `no_retry`; the signature algorithms default
+  to RS256, RS384 and RS512)
 - `userinfo($access_token)`
 - `introspect($token, client_id => ..., client_secret => ..., %opts)`
 - `token(grant_type => ..., %form)`

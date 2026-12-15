@@ -107,7 +107,12 @@ for my $entry ( @test_prereq ) {
 # defined-or operator // in lib and t came with perl 5.10; a 5.8 perl reads
 # it as an empty pattern and stops with a syntax error. Every test ends with
 # done_testing, which came with Test::More 0.88; perl 5.10.0 ships 0.72.
+# verify_token is a security check: Crypt::JWT before 0.024 accepts a token
+# that lacks the iss or aud claim even though verify_iss and verify_aud are
+# set, and before 0.023 it does not fail on an unknown kid, which is the
+# error that makes verify_token fetch the keys again.
 my @floor = (
+    [ 'Crypt::JWT'    => '0.024',    'verify_iss/verify_aud croak on a missing claim, kid_keys lookup failed' ],
     [ 'JSON::MaybeXS' => '1.004000', 'JSON::MaybeXS::true and ::false' ],
     [ 'perl'          => '5.010',    'the defined-or operator //' ],
     [ 'Test::More'    => '0.88',     'done_testing' ],

@@ -454,6 +454,20 @@ tokens does not become a stream of requests to Zitadel.
 Returns the parsed OpenID Connect discovery document from
 C</.well-known/openid-configuration>.
 
+=method jwks_uri
+
+=method token_endpoint
+
+=method userinfo_endpoint
+
+=method authorization_endpoint
+
+=method introspection_endpoint
+
+The endpoint of that name from the discovery document, as a string. A
+discovery document that does not carry it raises
+L<WWW::Zitadel::Error::Validation>.
+
 =method jwks
 
 Returns the JSON Web Key Set. Caches after first fetch.
